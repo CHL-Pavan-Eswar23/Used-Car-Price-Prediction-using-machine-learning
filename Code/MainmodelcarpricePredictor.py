@@ -16,104 +16,104 @@ import numpy as np
 # In[3]:
 
 
-car=pd.read_csv('cr23.csv')
+cars_df = pd.read_csv('cr23.csv')
 
 
 # In[4]:
 
 
-car.head()
+cars_df.head()
 
 
 # In[5]:
 
 
-car.shape
+cars_df.shape
 
 
 # In[6]:
 
 
-car['company']=car['name'].str.split(' ').str.get(0)
+cars_df['company'] = cars_df['name'].str.split(' ').str.get(0)
 
 
 # In[7]:
 
 
-car
+cars_df
 
 
 # In[8]:
 
 
-car.info()
+cars_df.info()
 
 
 # In[9]:
 
 
-car['name']=car['name'].str.split(' ').str.slice(0,3).str.join(' ')
+cars_df['name'] = cars_df['name'].str.split(' ').str.slice(0, 3).str.join(' ')
 
 
 # In[10]:
 
 
-car
+cars_df
 
 
 # In[11]:
 
 
-car=car.reset_index(drop=True)
+cars_df = cars_df.reset_index(drop=True)
 
 
 # In[12]:
 
 
-car.describe()
+cars_df.describe()
 
 
 # In[13]:
 
 
-car=car[car['Price']<1e6].reset_index(drop=True)
+cars_df = cars_df[cars_df['Price'] < 1e6].reset_index(drop=True)
 
 
 # In[14]:
 
 
-car=car[car['year']<2019]
+cars_df = cars_df[cars_df['year'] < 2019]
 
 
 # In[15]:
 
 
-car=car[car['kms_driven']<60000]
+cars_df = cars_df[cars_df['kms_driven'] < 60000]
 
 
 # In[16]:
 
 
-car=car[car['Mileage']<25]
+cars_df = cars_df[cars_df['Mileage'] < 25]
 
 
 # In[17]:
 
 
-car.describe()
+cars_df.describe()
 
 
 # In[18]:
 
 
-car.shape
+cars_df.shape
 
 
 # In[19]:
 
 
-x=car.drop(columns='Price')
-y=car['Price']
+features = cars_df.drop(columns='Price')
+target = cars_df['Price']
 
 
 # In[20]:
@@ -138,38 +138,41 @@ from sklearn.pipeline import make_pipeline
 # In[22]:
 
 
-ohe=OneHotEncoder()
+ohe = OneHotEncoder()
 
 
 # In[23]:
 
 
-ohe.fit(x[['name','company','fuel_type','Location','Transmission']])
+ohe.fit(features[['name', 'company', 'fuel_type', 'Location', 'Transmission']])
 
 
 # In[24]:
 
 
-c_trans=make_column_transformer((OneHotEncoder(categories=ohe.categories_),['name','company','fuel_type','Location','Transmission']),remainder='passthrough')
+column_transformer = make_column_transformer(
+    (OneHotEncoder(categories=ohe.categories_), ['name', 'company', 'fuel_type', 'Location', 'Transmission']),
+    remainder='passthrough'
+)
 
 
 # In[25]:
 
 
-scores=[]
+scores = []
 for i in range(500):
-    x_train,x_test,y_train,y_test=train_test_split(x,y,test_size=0.2,random_state=i)
-    lr=LinearRegression()
-    pipe=make_pipeline(c_trans,lr)
-    pipe.fit(x_train,y_train)
-    y_pred=pipe.predict(x_test)
-    scores.append(r2_score(y_test,y_pred))
+    X_train, X_test, y_train, y_test = train_test_split(features, target, test_size=0.2, random_state=i)
+    linear_regressor = LinearRegression()
+    linear_pipeline = make_pipeline(column_transformer, linear_regressor)
+    linear_pipeline.fit(X_train, y_train)
+    y_pred = linear_pipeline.predict(X_test)
+    scores.append(r2_score(y_test, y_pred))
 
 
 # In[26]:
 
 
-x_train,x_test,y_train,y_test=train_test_split(x,y,test_size=0.2,random_state=np.argmax(scores))
+X_train, X_test, y_train, y_test = train_test_split(features, target, test_size=0.2, random_state=np.argmax(scores))
 
 
 # In[27]:
@@ -186,70 +189,70 @@ from sklearn.tree import DecisionTreeRegressor
 # In[28]:
 
 
-lr=LinearRegression()
-rf=RandomForestRegressor()
-xgb=XGBRegressor()
-gb=GradientBoostingRegressor()
-#k=KNeighborsRegressor(n_neighbors=1)
-dt=DecisionTreeRegressor()
+linear_regressor = LinearRegression()
+random_forest_regressor = RandomForestRegressor()
+xgb_regressor = XGBRegressor()
+gb_regressor = GradientBoostingRegressor()
+#knearest_regressor = KNeighborsRegressor(n_neighbors=1)
+decision_tree_regressor = DecisionTreeRegressor()
 gb=GradientBoostingRegressor()
 
 
 # In[29]:
 
 
-pip1=make_pipeline(c_trans,lr)
-pip4=make_pipeline(c_trans,xgb)
-pip3=make_pipeline(c_trans,gb)
-pip2=make_pipeline(c_trans,rf)
-#pip5=make_pipeline(c_trans,k)
-pip6=make_pipeline(c_trans,dt)
+linear_pipeline = make_pipeline(column_transformer, linear_regressor)
+xgb_pipeline = make_pipeline(column_transformer, xgb_regressor)
+gb_pipeline = make_pipeline(column_transformer, gb_regressor)
+rf_pipeline = make_pipeline(column_transformer, random_forest_regressor)
+#knn_pipeline = make_pipeline(column_transformer, knearest_regressor)
+dt_pipeline = make_pipeline(column_transformer, decision_tree_regressor)
 
 
 # In[30]:
 
 
-pip1.fit(x_train,y_train)
-pip2.fit(x_train,y_train)
-pip4.fit(x_train,y_train)
-pip3.fit(x_train,y_train)
-#pip5.fit(x_train,y_train)
-pip6.fit(x_train,y_train)
+linear_pipeline.fit(X_train, y_train)
+rf_pipeline.fit(X_train, y_train)
+xgb_pipeline.fit(X_train, y_train)
+gb_pipeline.fit(X_train, y_train)
+#knn_pipeline.fit(X_train, y_train)
+dt_pipeline.fit(X_train, y_train)
 
 
 # In[31]:
 
 
-y1_pred=pip1.predict(x_test)
-r2_score(y_test,y1_pred)
+y_linear_pred = linear_pipeline.predict(X_test)
+r2_score(y_test, y_linear_pred)
 
 
 # In[32]:
 
 
-y2_pred=pip2.predict(x_test)
-r2_score(y_test,y2_pred)
+y_rf_pred = rf_pipeline.predict(X_test)
+r2_score(y_test, y_rf_pred)
 
 
 # In[33]:
 
 
-y3_pred=pip3.predict(x_test)
-r2_score(y_test,y3_pred)
+y_gb_pred = gb_pipeline.predict(X_test)
+r2_score(y_test, y_gb_pred)
 
 
 # In[34]:
 
 
-y4_pred=pip4.predict(x_test)
-r2_score(y_test,y4_pred)
+y_xgb_pred = xgb_pipeline.predict(X_test)
+r2_score(y_test, y_xgb_pred)
 
 
 # In[35]:
 
 
-y6_pred=pip6.predict(x_test)
-r2_score(y_test,y6_pred)
+y_dt_pred = dt_pipeline.predict(X_test)
+r2_score(y_test, y_dt_pred)
 
 
 # In[36]:
@@ -261,31 +264,31 @@ from sklearn.ensemble import VotingRegressor
 # In[37]:
 
 
-voting_regressor = VotingRegressor(estimators=[('linear', lr), ('xgb', xgb)])
+voting_regressor = VotingRegressor(estimators=[('linear', linear_regressor), ('xgb', xgb_regressor)])
 
 
 # In[38]:
 
 
-pip11=make_pipeline(c_trans,voting_regressor)
+voting_pipeline = make_pipeline(column_transformer, voting_regressor)
 
 
 # In[39]:
 
 
-pip11.fit(x_train,y_train)
+voting_pipeline.fit(X_train, y_train)
 
 
 # In[40]:
 
 
-y11_pred=pip11.predict(x_test)
+y_voting_pred = voting_pipeline.predict(X_test)
 
 
 # In[41]:
 
 
-print(r2_score(y_test,y11_pred))
+print(r2_score(y_test, y_voting_pred))
 
 
 # In[42]:
@@ -297,7 +300,7 @@ import pickle
 # In[43]:
 
 
-pickle.dump(pip11,open('VotingRegressorModel.pkl','wb'))
+pickle.dump(voting_pipeline, open('VotingRegressorModel.pkl', 'wb'))
 
 
 # In[ ]:
